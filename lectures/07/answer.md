@@ -59,24 +59,45 @@
 
 - STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
 - STEP 4 の `cloudfront_distribution_id`："EDYUVTKVPDV13"
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401 
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-01T16:13:44.914000+00:00 2026/12/01/[$LATEST]1ecba1e89fd84cb9a8e2a6ef4314a51a Using model: us.amazon.nova-lite-v1:0
+2026-12-01T16:13:45.986000+00:00 2026/12/01/[$LATEST]1ecba1e89fd84cb9a8e2a6ef4314a51a Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどのようなお手伝いが必要ですか？何か質問があれば、遠慮なく聞いてくださいね。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 2, "outputTokens": 28, "totalTokens": 30, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-01T16:13:45.995000+00:00 2026/12/01/[$LATEST]1ecba1e89fd84cb9a8e2a6ef4314a51a REPORT RequestId: 2f2afd3c-6970-4a79-a9f0-84747a30b813    Duration: 3066.85 ms    Billed Duration: 3421 ms       Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 353.76 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：　こんなにも用意にセットアップができるのがAWSの良いところだと思った
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+
+```text
+
+[動作]
+時刻：2026-12-01T16:13
+モデル：us.amazon.nova-lite-v1:0
+トークン数：30
+実行時間：3066.85 ms
+
+[公開範囲]
+使用可能なユーザ：メアドの登録者のみ
+ログインをしないと，そもそもログが残らない
+
+[構成]
+no state file was found と表示されたため不明
+
+[月額資産]
+monthly payment = 20000(input token / 1M * 0.198$ + output token / 1M * 1.6555)
+
+```
+
+- 気づき・疑問：入力トークンよりも出力トークンにかかるコストの方が高い
 
 ### 実装 の記録
 
