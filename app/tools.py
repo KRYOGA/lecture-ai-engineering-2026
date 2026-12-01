@@ -5,7 +5,6 @@
 """
 
 import json
-import random
 from functools import cache
 from pathlib import Path
 
@@ -83,41 +82,48 @@ def get_lecture_summary(lecture: int) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def make_quiz(lecture: int) -> str:
-    """指定した回の用語から、一つを選び、
-    確認問題と答えを返す。
+def search_materials(query: str) -> str:
+    """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
 
-    「第2回の確認問題を出して」のように、
-    復習用の確認問題を求められた時に使う。
+    queryに調べたい内容を指定する。
     """
-    terms = [term for term in load_glossary() if term["lecture"] == lecture]
-    if not terms:
-        return f"第{lecture}回の用語は見つかりませんでした。"
+    from google.genai.errors import APIError
+    import sqlite3
+    from app.retrieval import search
 
-    term = random.choice(terms)
-    return json.dumps(
-        {
-            "question": f"「{term['term']}」の意味は？",
-            "answer": term["definition"],
-        },
-        ensure_ascii=False,
-    )
+    try:
+        return json.dumps({"results": search(query)}, ensure_ascii=False)
+    except (ValueError, FileNotFoundError, sqlite3.Error) as e:
+        return json.dumps({"error": str(e), "results": []}, ensure_ascii=False)
+    except APIError as e:
+        return json.dumps({"error": api_error_message(e.code), "results": []}, ensure_ascii=False)
 
 
-def save_learning_loop(lecture: int, question: str, answer: str) -> str:
-    """確認問題を作った直後に、その問題と答えを学習ループへ保存候補として追加する。
+def browse_tree(node_id: str | None = None) -> str:
+    """目次とページの先頭文を返す。ページIDを指定すると全文を返す。
 
-    lecture は確認問題の回、question は作成された問題、answer はその答えを指定する。
-    実行前に利用者の承認が必要なので、承認確認を省いて直接保存しない。
+    最初はnode_idを省略する。続いて返されたIDを指定して目次をたどる。
     """
-    path = DATA_DIR / "learning_log" / f"{lecture:02d}.json"
-    if path.exists():
-        learning_loop = json.loads(path.read_text(encoding="utf-8"))
-    else:
-        learning_loop = []
+    from app.retrieval import browse_tree as browse
 
-    learning_loop.append({"question": question, "answer": answer})
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(
-        learning_loop, ensure_ascii=False, indent=2), encoding="utf-8")
-    return f"第{lecture}回の学習ループに質問を追加しました。"
+    try:
+        return json.dumps(browse(node_id), ensure_ascii=False)
+    except (ValueError, OSError) as e:
+        return json.dumps({"error": str(e)}, ensure_ascii=False)
+
+
+def search_graph(query: str) -> str:
+    """資料を検索し、前後ページ・共通用語をたどって関連ページの本文と引用情報を返す。
+
+    queryに調べたい内容を指定する。
+    """
+    import sqlite3
+    from google.genai.errors import APIError
+    from app.retrieval import search_graph as search
+
+    try:
+        return json.dumps(search(query), ensure_ascii=False)
+    except (ValueError, OSError, sqlite3.Error) as e:
+        return json.dumps({"error": str(e)}, ensure_ascii=False)
+    except APIError as e:
+        return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
