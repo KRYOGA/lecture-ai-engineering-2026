@@ -7,7 +7,8 @@
     uv run python -m app.agent --tree --trace "LoRAとQLoRAの違いは？"  # 目次をたどって回答
     uv run python -m app.agent --full-context --trace "LoRAとQLoRAの違いは？"  # 全資料を一度に渡す
     uv run python -m app.agent --mcp --trace "LoRAとは？"        # 第5回: ツールを MCP サーバーから受け取る
-    uv run python -m app.agent --mcp --list-tools               # 第5回: モデルに見えるツール一覧（APIキー不要）
+    # 第5回: モデルに見えるツール一覧（APIキー不要）
+    uv run python -m app.agent --mcp --list-tools
 
 エージェント = モデル + ループ + ツール。
 モデルは tools.py の関数を「ツール」として呼び出し、その結果を見て回答を作る。
@@ -88,18 +89,12 @@ FULL_CONTEXT_PROMPT = "<資料>\n{materials}\n</資料>\n\n質問: {question}"
 
 
 # モデルは実行時に渡す（テストではAPIを呼ばない TestModel に差し替えるため）
-<<<<<<< HEAD
-agent = Agent(instructions=INSTRUCTIONS, output_type=[str, DeferredToolRequests])
+agent = Agent(instructions=INSTRUCTIONS, output_type=[
+              str, DeferredToolRequests])
 agent.tool_plain(tools.search_glossary)
 agent.tool_plain(tools.get_lecture_summary)
 agent.tool_plain(tools.make_quiz)
 agent.tool_plain(tools.save_learning_loop, requires_approval=True)
-=======
-agent = Agent(instructions=INSTRUCTIONS)
-agent.tool_plain(tools.search_materials)
-
-# TODO(第3回 演習): tools.py に make_quiz を作り、ここで登録しよう
->>>>>>> upstream/main
 
 # 第5回: 使う MCP サーバーの設定ファイル。Claude Desktop や Cursor と同じ "mcpServers" 形式
 MCP_CONFIG = Path(__file__).resolve().parent / "mcp_servers.json"
@@ -117,14 +112,17 @@ def load_mcp_servers(config_path: Path = MCP_CONFIG) -> list[MCPToolset]:
     古い SDK で作られたサーバー（fetch など）につなぐとき、接続方式の自動判定（"auto"）が
     警告を大量に出すため。"legacy" に固定すると新旧どちらのサーバーにも静かにつながる。
     """
-    config = json.loads(Path(config_path).read_text(encoding="utf-8"))["mcpServers"]
+    config = json.loads(Path(config_path).read_text(
+        encoding="utf-8"))["mcpServers"]
     toolsets = []
     for name, spec in config.items():
         if "url" in spec:
             transport = spec["url"]
         else:
-            transport = StdioTransport(spec["command"], spec.get("args", []), env=spec.get("env"))
-        toolsets.append(MCPToolset(Client(transport, mode="legacy")).prefixed(name))
+            transport = StdioTransport(
+                spec["command"], spec.get("args", []), env=spec.get("env"))
+        toolsets.append(MCPToolset(
+            Client(transport, mode="legacy")).prefixed(name))
     return toolsets
 
 
@@ -166,7 +164,8 @@ def print_trace(result, elapsed_seconds: float | None = None) -> None:
                 if part.tool_name == "browse_tree":
                     data = json.loads(part.content)
                     if "error" in data:
-                        print(f"[tool return] {part.tool_name} -> {data['error']}")
+                        print(
+                            f"[tool return] {part.tool_name} -> {data['error']}")
                     else:
                         node = data["node"]
                         path = paths.get(node["id"], [node["title"]])
@@ -176,17 +175,21 @@ def print_trace(result, elapsed_seconds: float | None = None) -> None:
                         for child in data["children"]:
                             paths[child["id"]] = path + [child["title"]]
                             page = f"PDF p.{child['page']} · " if "page" in child else ""
-                            print(f"    - {child['id']} · {page}{child['title']}")
+                            print(
+                                f"    - {child['id']} · {page}{child['title']}")
                             if "content" in child:
                                 print(f"      {child['content']}")
                         if not data["children"]:
-                            print(f"    （末端ページ・本文{len(node.get('content', ''))}文字を取得）")
+                            print(
+                                f"    （末端ページ・本文{len(node.get('content', ''))}文字を取得）")
                 else:
-                    print(f"[tool return] {part.tool_name} -> {str(part.content)[:120]}…")
+                    print(
+                        f"[tool return] {part.tool_name} -> {str(part.content)[:120]}…")
     usage = result.usage
     if elapsed_seconds is not None:
         print(f"[time] 回答完了まで {elapsed_seconds:.2f} 秒（検索・埋め込みを含む）")
-    print(f"[usage] 入力 {usage.input_tokens:,} tokens / 出力 {usage.output_tokens:,} tokens / モデル応答 {usage.requests} 回")
+    print(
+        f"[usage] 入力 {usage.input_tokens:,} tokens / 出力 {usage.output_tokens:,} tokens / モデル応答 {usage.requests} 回")
     cost = f"${usage.cost:.6f} USD" if usage.cost is not None else "算定不可"
     print(f"[cost] 生成APIの推定コスト: {cost}（埋め込み・索引構築分は含まない）")
 
@@ -196,19 +199,26 @@ def main() -> None:
     parser.add_argument("question", nargs="?")
     parser.add_argument("--trace", action="store_true", help="ツール呼び出しを表示する")
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--mcp", action="store_true", help="第5回: ツールを MCP サーバー（app/mcp_servers.json）から受け取る")
-    modes.add_argument("--graph", action="store_true", help="検索結果からグラフをたどり、候補ページを読んで答える")
-    modes.add_argument("--tree", action="store_true", help="目次をたどり、必要なページを読んで答える")
-    modes.add_argument("--full-context", action="store_true", help="検索せず、lectures.jsonの全資料を一度に渡す")
-    parser.add_argument("--list-tools", action="store_true", help="モデルに見えるツール一覧を表示して終了する（APIキー不要）")
+    modes.add_argument("--mcp", action="store_true",
+                       help="第5回: ツールを MCP サーバー（app/mcp_servers.json）から受け取る")
+    modes.add_argument("--graph", action="store_true",
+                       help="検索結果からグラフをたどり、候補ページを読んで答える")
+    modes.add_argument("--tree", action="store_true",
+                       help="目次をたどり、必要なページを読んで答える")
+    modes.add_argument("--full-context", action="store_true",
+                       help="検索せず、lectures.jsonの全資料を一度に渡す")
+    parser.add_argument("--list-tools", action="store_true",
+                        help="モデルに見えるツール一覧を表示して終了する（APIキー不要）")
     args = parser.parse_args()
 
     target = build_mcp_agent() if args.mcp else agent
     mode = nullcontext()
     if args.tree:
-        mode = target.override(instructions=TREE_INSTRUCTIONS, tools=[tools.browse_tree])
+        mode = target.override(
+            instructions=TREE_INSTRUCTIONS, tools=[tools.browse_tree])
     elif args.graph:
-        mode = target.override(instructions=GRAPH_INSTRUCTIONS, tools=[tools.search_graph])
+        mode = target.override(instructions=GRAPH_INSTRUCTIONS, tools=[
+                               tools.search_graph])
     with mode:
         if args.list_tools:
             if args.full_context:
@@ -220,9 +230,10 @@ def main() -> None:
         if not args.question:
             parser.error("質問を指定してください")
 
-<<<<<<< HEAD
-    print(f"[model] {MODEL}")
-    if args.mcp:
+
+<< << << < HEAD
+  print(f"[model] {MODEL}")
+   if args.mcp:
         print("[tools] MCP サーバー（app/mcp_servers.json）")
     try:
         result = target.run_sync(args.question, model=build_model())
@@ -248,28 +259,28 @@ def main() -> None:
     print(result.output)
     if args.trace:
         print_trace(result)
-=======
-        print(f"[model] {MODEL}")
-        if args.mcp:
-            print("[tools] MCP サーバー（app/mcp_servers.json）")
+== == ===
+  print(f"[model] {MODEL}")
+   if args.mcp:
+        print("[tools] MCP サーバー（app/mcp_servers.json）")
 
-        started = perf_counter()
-        try:
-            if args.full_context:
-                result = run_full_context(
-                    target, args.question, build_model(),
-                    instructions=FULL_CONTEXT_INSTRUCTIONS, prompt_template=FULL_CONTEXT_PROMPT,
-                )
-            else:
-                result = target.run_sync(args.question, model=build_model())
-        except ModelHTTPError as e:
-            print(api_error_message(e.status_code, str(e.body)[:200]))
-            raise SystemExit(1)
-        elapsed_seconds = perf_counter() - started
-        print(result.output)
-        if args.trace:
-            print_trace(result, elapsed_seconds)
->>>>>>> upstream/main
+    started = perf_counter()
+    try:
+        if args.full_context:
+            result = run_full_context(
+                target, args.question, build_model(),
+                instructions=FULL_CONTEXT_INSTRUCTIONS, prompt_template=FULL_CONTEXT_PROMPT,
+            )
+        else:
+            result = target.run_sync(args.question, model=build_model())
+    except ModelHTTPError as e:
+        print(api_error_message(e.status_code, str(e.body)[:200]))
+        raise SystemExit(1)
+    elapsed_seconds = perf_counter() - started
+    print(result.output)
+    if args.trace:
+        print_trace(result, elapsed_seconds)
+>>>>>> > upstream/main
 
 
 if __name__ == "__main__":
