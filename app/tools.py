@@ -5,7 +5,6 @@
 """
 
 import json
-import random
 from functools import cache
 from pathlib import Path
 
@@ -77,48 +76,11 @@ def get_lecture_summary(lecture: int) -> str:
     """
     path = DATA_DIR / "lectures" / f"{lecture:02d}.md"
     if not path.exists():
-        available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
+        available = sorted(p.stem for p in (
+            DATA_DIR / "lectures").glob("*.md"))
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
 
-<<<<<<< HEAD
-def make_quiz(lecture: int) -> str:
-    """指定した回の用語から、一つを選び、
-    確認問題と答えを返す。
-
-    「第2回の確認問題を出して」のように、
-    復習用の確認問題を求められた時に使う。
-    """
-    terms = [term for term in load_glossary() if term["lecture"] == lecture]
-    if not terms:
-        return f"第{lecture}回の用語は見つかりませんでした。"
-
-    term = random.choice(terms)
-    return json.dumps(
-        {
-            "question": f"「{term['term']}」の意味は？",
-            "answer": term["definition"],
-        },
-        ensure_ascii=False,
-    )
-
-def save_learning_loop(lecture: int, question: str, answer: str) -> str:
-    """確認問題を作った直後に、その問題と答えを学習ループへ保存候補として追加する。
-
-    lecture は確認問題の回、question は作成された問題、answer はその答えを指定する。
-    実行前に利用者の承認が必要なので、承認確認を省いて直接保存しない。
-    """
-    path = DATA_DIR / "learning_log" / f"{lecture:02d}.json"
-    if path.exists():
-        learning_loop = json.loads(path.read_text(encoding="utf-8"))
-    else:
-        learning_loop = []
-
-    learning_loop.append({"question": question, "answer": answer})
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(learning_loop, ensure_ascii=False, indent=2), encoding="utf-8")
-    return f"第{lecture}回の学習ループに質問を追加しました。"
-=======
 
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
@@ -165,4 +127,3 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
->>>>>>> upstream/main
